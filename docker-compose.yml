@@ -1,0 +1,9 @@
+services:
+  disciplinebot:
+    build:
+      context: .
+      dockerfile: ./Dockerfile
+    container_name: disciplinebot
+    restart: unless-stopped
+    env_file:
+      - .env

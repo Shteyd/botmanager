@@ -22,7 +22,8 @@ func newTgbot(cfg Config) *TGBot {
 	}
 
 	return &TGBot{
-		engine: bot,
+		engine:      bot,
+		ownerChatId: cfg.TGBotOwnerId,
 	}
 }
 

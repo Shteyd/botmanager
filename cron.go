@@ -56,19 +56,23 @@ func (c *Cron) Stop() {
 }
 
 func (c *Cron) notifyCreateNoteJob() gocron.Task {
-	return gocron.NewTask("notifyCreateNote", func() {
+	const jobName = "notifyCreateNote"
+
+	return gocron.NewTask(func() {
 		err := c.sender.SendMessage("Не забываем создать заметку!")
 		if err != nil {
-			slog.Error("failed to send message", "err", err)
+			slog.Error("failed to send message", "job", jobName, "err", err)
 		}
 	})
 }
 
 func (c *Cron) notifyFillNoteJob() gocron.Task {
-	return gocron.NewTask("notifyFillNote", func() {
+	const jobName = "notifyFillNote"
+
+	return gocron.NewTask(func() {
 		err := c.sender.SendMessage("Не забываем заполнить заметки!")
 		if err != nil {
-			slog.Error("failed to send message", "err", err)
+			slog.Error("failed to send message", "job", jobName, "err", err)
 		}
 	})
 }

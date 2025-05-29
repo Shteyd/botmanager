@@ -23,7 +23,7 @@ type Config struct {
 
 func loadConfig() (Config, error) {
 	err := godotenv.Load()
-	if err != nil {
+	if err != nil && !os.IsNotExist(err) {
 		return Config{}, err
 	}
 
@@ -59,20 +59,15 @@ func main() {
 	}
 
 	tgbot := newTgbot(cfg)
-
 	cron := newCron(tgbot, loc)
 
 	go tgbot.Start()
-	go cron.Start()
+	defer tgbot.Stop()
 
-	tgbot.SendMessage("Bot is started")
+	go cron.Start()
+	defer cron.Stop()
 
 	<-ctx.Done()
-
-	tgbot.SendMessage("Bot is stopped")
-
-	cron.Stop()
-	tgbot.Stop()
 }
 
 func exit(msg string, args ...any) {
