@@ -21,6 +21,10 @@ func newTgbot(cfg Config) *TGBot {
 		exit("failed to create bot", "err", err)
 	}
 
+	bot.Handle("/status", func(ctx telebot.Context) error {
+		return ctx.Send("OK")
+	})
+
 	return &TGBot{
 		engine:      bot,
 		ownerChatId: cfg.TGBotOwnerId,
