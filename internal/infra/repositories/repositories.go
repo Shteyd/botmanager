@@ -1,0 +1,128 @@
+package repositories
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/Shteyd/disciplinebot/internal/app"
+	"github.com/Shteyd/disciplinebot/internal/domain"
+	"github.com/Shteyd/disciplinebot/internal/infra/repositories/querier"
+)
+
+var _ app.ReminderRepository = (*ReminderRepository)(nil)
+
+type ReminderRepository struct {
+	db      *pgxpool.Pool
+	queries querier.Querier
+}
+
+func NewReminderRepository(db *pgxpool.Pool) *ReminderRepository {
+	return &ReminderRepository{
+		db:      db,
+		queries: querier.New(db),
+	}
+}
+
+type txContextKey struct{}
+
+func (r *ReminderRepository) TX(ctx context.Context) (context.Context, func(), error) {
+	tx, err := r.db.Begin(ctx)
+	if err != nil {
+		return nil, nil, fmt.Errorf("r.db.Begin: %w", err)
+	}
+
+	txCtx := context.WithValue(ctx, txContextKey{}, tx)
+
+	return txCtx, func() {
+		_ = tx.Rollback(ctx)
+	}, nil
+}
+
+func (r *ReminderRepository) Commit(ctx context.Context) error {
+	tx, ok := ctx.Value(txContextKey{}).(pgx.Tx)
+	if !ok {
+		return nil
+	}
+
+	err := tx.Commit(ctx)
+	if err != nil {
+		return fmt.Errorf("tx.Commit: %w", err)
+	}
+
+	return nil
+}
+
+func (r *ReminderRepository) SaveReminder(ctx context.Context, reminder *domain.Reminder) error {
+	err := r.queries.SaveReminder(ctx, querier.SaveReminderParams{
+		ReminderID:   reminder.ReminderID(),
+		UserID:       reminder.UserID(),
+		Name:         reminder.Name(),
+		Description:  ptr(reminder.Description()),
+		TimeInterval: reminder.TimeInterval(),
+		Message:      reminder.Message(),
+		CreatedAt:    reminder.CreatedAt(),
+		UpdatedAt:    reminder.UpdatedAt(),
+	})
+	if err != nil {
+		return fmt.Errorf("r.queries.SaveReminder: %w", err)
+	}
+
+	return nil
+}
+
+func (r *ReminderRepository) DeleteReminder(ctx context.Context, reminderID uuid.UUID) error {
+	err := r.queries.DeleteReminder(ctx, reminderID)
+	if err != nil {
+		return fmt.Errorf("r.queries.DeleteReminder: %w", err)
+	}
+
+	return nil
+}
+
+func (r *ReminderRepository) RemindersByUserID(ctx context.Context, userID int64) ([]*domain.Reminder, error) {
+	reminders, err := r.queries.RemindersByUserId(ctx, userID)
+	if err != nil {
+		return nil, fmt.Errorf("r.queries.RemindersByUserId: %w", err)
+	}
+
+	return remindersToDomain(reminders), nil
+}
+
+func (r *ReminderRepository) Reminder(ctx context.Context, reminderID uuid.UUID) (*domain.Reminder, error) {
+	reminder, err := r.queries.ReminderById(ctx, reminderID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, domain.ErrReminderNotFound
+		}
+
+		return nil, fmt.Errorf("r.queries.ReminderById: %w", err)
+	}
+
+	return reminderToDomain(reminder), nil
+}
+
+func (r *ReminderRepository) RemindersCount(ctx context.Context) (int64, error) {
+	count, err := r.queries.RemindersCount(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("r.queries.RemindersCount: %w", err)
+	}
+
+	return count, nil
+}
+
+func (r *ReminderRepository) RemindersPagination(ctx context.Context, limit, offset int32) ([]*domain.Reminder, error) {
+	reminders, err := r.queries.RemindersPagination(ctx, querier.RemindersPaginationParams{
+		Limit:  limit,
+		Offset: offset,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("r.queries.RemindersPagination: %w", err)
+	}
+
+	return remindersToDomain(reminders), nil
+}

@@ -1,0 +1,44 @@
+version: '3'
+
+dotenv: ['./taskfile.env']
+
+env:
+  CGO_ENABLED: 0
+
+vars:
+  GOBIN: "{{.PWD}}/bin"
+
+tasks:
+  deps:
+    env:
+      CGO_ENABLED: 1
+    sources:
+      - "{{.GOBIN}}/*"
+    generates:
+      - "{{.GOBIN}}/sqlc"
+    cmds:
+      - go install github.com/sqlc-dev/sqlc/cmd/sqlc@v1.30.0
+
+  build:
+    desc: "Local build"
+    cmds:
+      - go build -o bin/disciplinebot ./cmd/disciplinebot/
+
+  lint:
+    cmds:
+      - task: fmt
+      - task: vet
+
+  fmt:
+    cmd: go fmt ./...
+  
+  vet:
+    cmd: go vet ./...
+
+  test:
+    cmd: go test -v ./...
+  
+  generate:
+    cmds:
+      - task: deps
+      - "{{.GOBIN}}/sqlc -f sqlc.yml generate"
