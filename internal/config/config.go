@@ -8,22 +8,36 @@ import (
 	"github.com/joho/godotenv"
 	"github.com/kelseyhightower/envconfig"
 
-	"github.com/Shteyd/disciplinebot/internal/lib/database"
+	"github.com/Shteyd/botmanager/internal/lib/database"
 )
 
 const projectPrefix = "TGBOT"
 
 type Config struct {
+	// Service timezone.
 	Timezone string `envconfig:"TIMEZONE" default:"Europe/Moscow"`
 
+	// Telegram whitelist users.
 	Whitelist []int64 `envconfig:"WHITELIST" required:"true"`
 
+	// Cron job config.
+	Cron Cron `envconfig:"CRON" required:"true"`
+
+	// Telegram bot config.
 	Telegram Telegram `envconfig:"TELEGRAM" required:"true"`
 
+	// Database config.
 	DB database.Config `envconfig:"DB" required:"true"`
 }
 
+type Cron struct {
+	// Cron job enabled.
+	Enabled bool `envconfig:"ENABLED" default:"true"`
+}
+
 type Telegram struct {
+	// Telegram bot enabled.
+	Enabled bool `envconfig:"ENABLED" default:"true"`
 	// Telegram bot API token.
 	Token string `envconfig:"TOKEN" required:"true"`
 	// Timeout for long poller.

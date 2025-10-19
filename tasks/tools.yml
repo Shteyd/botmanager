@@ -1,0 +1,28 @@
+version: '3'
+
+tasks:
+  default:
+    cmds:
+      - task: fmt
+      - task: vet
+      - task: tidy
+      - task: test
+
+  fmt:
+    desc: Run go fmt
+    silent: true
+    cmd: go fmt ./...
+
+  vet:
+    desc: Run go vet
+    silent: true
+    cmd: go vet ./...
+
+  tidy:
+    desc: Run go mod tidy
+    silent: true
+    cmd: go mod tidy
+  
+  test:
+    desc: Run go test
+    cmd: go test -shuffle=on -v -race -coverpkg=./... -coverprofile=./coverage.out ./...

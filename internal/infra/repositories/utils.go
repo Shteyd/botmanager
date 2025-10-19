@@ -1,8 +1,8 @@
 package repositories
 
 import (
-	"github.com/Shteyd/disciplinebot/internal/domain"
-	"github.com/Shteyd/disciplinebot/internal/infra/repositories/querier"
+	"github.com/Shteyd/botmanager/internal/domain"
+	"github.com/Shteyd/botmanager/internal/infra/repositories/querier"
 )
 
 func remindersToDomain(vv []querier.Reminder) []*domain.Reminder {
@@ -19,23 +19,10 @@ func reminderToDomain(v querier.Reminder) *domain.Reminder {
 		v.ReminderID,
 		v.UserID,
 		v.Name,
-		unptr(v.Description),
+		v.Description,
 		v.TimeInterval,
 		v.Message,
 		v.CreatedAt,
 		v.UpdatedAt,
 	)
-}
-
-func ptr[T any](v T) *T {
-	return &v
-}
-
-func unptr[T any](v *T) T {
-	if v != nil {
-		return *v
-	}
-
-	var zero T
-	return zero
 }

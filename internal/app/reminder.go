@@ -7,14 +7,14 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/Shteyd/disciplinebot/internal/domain"
+	"github.com/Shteyd/botmanager/internal/domain"
 )
 
 type ReminderService struct {
 	log            *slog.Logger
 	telegramClient TelegramClient
 	templates      MessageTemplater
-	cronClient     CronClient
+	cronClient     ReminderCronClient
 	reminderRepo   ReminderRepository
 	jobStorage     RemindersJobStorage
 }
@@ -23,7 +23,7 @@ func NewReminderService(
 	log *slog.Logger,
 	telegramClient TelegramClient,
 	templates MessageTemplater,
-	cronClient CronClient,
+	cronClient ReminderCronClient,
 	reminderRepo ReminderRepository,
 	jobStorage RemindersJobStorage,
 ) *ReminderService {
@@ -39,7 +39,6 @@ func NewReminderService(
 
 type CreateReminderFields struct {
 	UserID      int64
-	Username    string
 	Name        string
 	Description string
 	Timer       string
@@ -58,7 +57,7 @@ func (s *ReminderService) CreateReminder(ctx context.Context, fields CreateRemin
 	if err != nil {
 		return fmt.Errorf("s.reminderRepo.TX: %w", err)
 	}
-	defer rollback()
+	defer rollback(err)
 
 	err = s.reminderRepo.SaveReminder(ctx, reminder)
 	if err != nil {
@@ -79,14 +78,7 @@ func (s *ReminderService) CreateReminder(ctx context.Context, fields CreateRemin
 }
 
 func (s *ReminderService) activateReminderJob(ctx context.Context, reminder *domain.Reminder) error {
-	settings := CronJobSettings{
-		ReminderID: reminder.ReminderID(),
-		Name:       reminder.Name(),
-		OwnerID:    reminder.UserID(),
-		Schedule:   reminder.TimeInterval(),
-	}
-
-	jobID, err := s.cronClient.AddJob(ctx, settings, s.reminderAction(reminder.ReminderID()))
+	jobID, err := s.cronClient.StartReminder(ctx, reminder, s.reminderAction(reminder.ReminderID()))
 	if err != nil {
 		return fmt.Errorf("s.cronClient.AddReminder: %w", err)
 	}
@@ -103,11 +95,9 @@ func (s *ReminderService) DeleteReminder(ctx context.Context, userID int64, remi
 	}
 
 	jobID, found := s.jobStorage.GetReminder(reminder.ReminderID())
-	if !found {
-		return fmt.Errorf("s.jobStorage.GetReminder: %w", domain.ErrJobNotFound)
+	if found {
+		s.cronClient.RemoveReminder(ctx, jobID)
 	}
-
-	s.cronClient.RemoveJob(ctx, jobID)
 
 	err = s.reminderRepo.DeleteReminder(ctx, reminder.ReminderID())
 	if err != nil {
@@ -124,6 +114,15 @@ func (s *ReminderService) ListReminders(ctx context.Context, userID int64) ([]*d
 	}
 
 	return reminders, nil
+}
+
+func (s *ReminderService) Reminder(ctx context.Context, userID int64, reminderID uuid.UUID) (*domain.Reminder, error) {
+	reminder, err := s.reminderRepo.Reminder(ctx, reminderID)
+	if err != nil {
+		return nil, fmt.Errorf("s.reminderRepo.Reminder: %w", err)
+	}
+
+	return reminder, nil
 }
 
 func (s *ReminderService) reminderAction(reminderID uuid.UUID) CronAction {

@@ -2,6 +2,9 @@ version: '3'
 
 dotenv: ['./taskfile.env']
 
+includes:
+  tools: ./tasks/tools.yml
+
 env:
   CGO_ENABLED: 0
 
@@ -22,22 +25,20 @@ tasks:
   build:
     desc: "Local build"
     cmds:
-      - go build -o bin/disciplinebot ./cmd/disciplinebot/
-
-  lint:
-    cmds:
-      - task: fmt
-      - task: vet
+      - go build -o bin/botmanager ./cmd/botmanager/
 
   fmt:
-    cmd: go fmt ./...
+    cmds:
+      - task: tools:vet
   
   vet:
-    cmd: go vet ./...
+    cmds:
+      - task: tools:vet
 
-  test:
-    cmd: go test -v ./...
-  
+  tidy:
+    cmds:
+      - task: tools:tidy
+
   generate:
     cmds:
       - task: deps

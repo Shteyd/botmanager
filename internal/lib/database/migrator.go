@@ -6,10 +6,11 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/Shteyd/disciplinebot/migrations"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
+
+	"github.com/Shteyd/botmanager/migrations"
 )
 
 var ErrNilDatabaseConn = errors.New("database connection is nil")

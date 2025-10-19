@@ -6,6 +6,8 @@ import (
 	"embed"
 	"fmt"
 	"text/template"
+
+	"github.com/Shteyd/botmanager/internal/domain"
 )
 
 //go:embed templates/*.gotmpl
@@ -37,6 +39,34 @@ func (t *Templater) ReminderMessage(_ context.Context, message string) (string, 
 
 	var buf bytes.Buffer
 	err := t.driver.ExecuteTemplate(&buf, "reminder.gotmpl", obj)
+	if err != nil {
+		return "", fmt.Errorf("failed to execute template: %w", err)
+	}
+
+	return buf.String(), nil
+}
+
+type showReminder struct {
+	Name        string
+	Description string
+	Interval    string
+	Message     string
+}
+
+func (t *Templater) ShowReminder(_ context.Context, reminder *domain.Reminder) (string, error) {
+	obj := showReminder{
+		Name:        reminder.Name(),
+		Description: reminder.Description(),
+		Interval:    reminder.TimeInterval(),
+		Message:     reminder.Message(),
+	}
+
+	if len(obj.Description) == 0 {
+		obj.Description = "Отсутствует"
+	}
+
+	var buf bytes.Buffer
+	err := t.driver.ExecuteTemplate(&buf, "reminder_show.gotmpl", obj)
 	if err != nil {
 		return "", fmt.Errorf("failed to execute template: %w", err)
 	}

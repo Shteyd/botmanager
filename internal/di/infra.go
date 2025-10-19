@@ -5,12 +5,12 @@ import (
 	"github.com/robfig/cron/v3"
 	"gopkg.in/telebot.v4"
 
-	"github.com/Shteyd/disciplinebot/internal/infra/caches"
-	"github.com/Shteyd/disciplinebot/internal/infra/clients"
-	"github.com/Shteyd/disciplinebot/internal/infra/crons"
-	"github.com/Shteyd/disciplinebot/internal/infra/repositories"
-	"github.com/Shteyd/disciplinebot/internal/infra/templater"
-	"github.com/Shteyd/disciplinebot/internal/lib/database"
+	"github.com/Shteyd/botmanager/internal/infra/caches"
+	"github.com/Shteyd/botmanager/internal/infra/clients"
+	"github.com/Shteyd/botmanager/internal/infra/crons"
+	"github.com/Shteyd/botmanager/internal/infra/repositories"
+	"github.com/Shteyd/botmanager/internal/infra/templater"
+	"github.com/Shteyd/botmanager/internal/lib/database"
 )
 
 // Infra
@@ -98,7 +98,7 @@ func (c *Container) ReminderRepository() *repositories.ReminderRepository {
 		return c.reminderRepository
 	}
 
-	c.reminderRepository = repositories.NewReminderRepository(c.DB())
+	c.reminderRepository = repositories.NewReminderRepository(c.Logger(), c.DB())
 	return c.reminderRepository
 }
 

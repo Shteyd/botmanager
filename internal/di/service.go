@@ -1,7 +1,7 @@
 package di
 
 import (
-	"github.com/Shteyd/disciplinebot/internal/app"
+	"github.com/Shteyd/botmanager/internal/app"
 )
 
 func (c *Container) ReminderService() *app.ReminderService {

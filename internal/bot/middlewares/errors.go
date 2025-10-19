@@ -4,8 +4,9 @@ import (
 	"errors"
 	"log/slog"
 
-	"github.com/Shteyd/disciplinebot/internal/domain"
 	"gopkg.in/telebot.v4"
+
+	"github.com/Shteyd/botmanager/internal/domain"
 )
 
 const internalMessage = "Что-то пошло не так"

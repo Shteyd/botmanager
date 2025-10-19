@@ -2,7 +2,12 @@
 .idea
 .vscode
 
+.DS_Store
+
 /.local/
 /bin/
+/tmp/
+/vendor/
 
 *.env
+*.out

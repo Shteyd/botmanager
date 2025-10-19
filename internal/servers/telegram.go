@@ -2,22 +2,28 @@ package servers
 
 import (
 	"context"
-	"log/slog"
 
 	"gopkg.in/telebot.v4"
 
-	"github.com/Shteyd/disciplinebot/internal/bot/middlewares"
-	"github.com/Shteyd/disciplinebot/internal/config"
-	"github.com/Shteyd/disciplinebot/internal/di"
+	commands "github.com/Shteyd/botmanager/internal/bot"
+	"github.com/Shteyd/botmanager/internal/bot/middlewares"
+	"github.com/Shteyd/botmanager/internal/config"
+	"github.com/Shteyd/botmanager/internal/di"
 )
 
+type handlerRegister interface {
+	RegisterCommands(bot *telebot.Bot)
+}
+
 type TelegramBot struct {
-	log *slog.Logger
-	bot *telebot.Bot
+	bot       *telebot.Bot
+	container *di.Container
 }
 
 func NewTelegramBot(cfg *config.Config, container *di.Container) *TelegramBot {
-	// handlers := []telebot.HandlerFunc{}
+	handlers := []handlerRegister{
+		commands.NewCommandsHandler(container.ReminderService(), container.Templater()),
+	}
 
 	middlewares := []telebot.MiddlewareFunc{
 		middlewares.NewPanic(container.Logger()),
@@ -28,21 +34,28 @@ func NewTelegramBot(cfg *config.Config, container *di.Container) *TelegramBot {
 	}
 
 	bot := container.TGBot()
-
 	bot.Use(middlewares...)
 
+	for _, h := range handlers {
+		h.RegisterCommands(bot)
+	}
+
 	return &TelegramBot{
-		log: container.Logger(),
-		bot: bot,
+		bot:       bot,
+		container: container,
 	}
 }
 
 func (b *TelegramBot) Start(_ context.Context) {
 	go b.bot.Start()
-	b.log.Debug("telegram bot started")
+	b.container.Logger().Debug("telegram bot started")
+}
+
+func (b *TelegramBot) Enabled() bool {
+	return b.container.Config().Telegram.Enabled
 }
 
 func (b *TelegramBot) Stop(_ context.Context) {
 	b.bot.Stop()
-	b.log.Debug("telegram bot stopped")
+	b.container.Logger().Debug("telegram bot stopped")
 }

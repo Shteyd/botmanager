@@ -8,10 +8,11 @@ import (
 
 	"github.com/robfig/cron/v3"
 
-	"github.com/Shteyd/disciplinebot/internal/app"
+	"github.com/Shteyd/botmanager/internal/app"
+	"github.com/Shteyd/botmanager/internal/domain"
 )
 
-var _ app.CronClient = (*Cron)(nil)
+var _ app.ReminderCronClient = (*Cron)(nil)
 
 type Cron struct {
 	log    *slog.Logger
@@ -28,8 +29,8 @@ func NewCron(
 	}
 }
 
-func (c *Cron) AddJob(ctx context.Context, settings app.CronJobSettings, action app.CronAction) (int64, error) {
-	entryID, err := c.driver.AddFunc(settings.Name, wrapHandler(c.log, settings, action))
+func (c *Cron) StartReminder(_ context.Context, reminder *domain.Reminder, action app.CronAction) (int64, error) {
+	entryID, err := c.driver.AddFunc(reminder.TimeInterval(), wrapHandler(c.log, reminder, action))
 	if err != nil {
 		return 0, fmt.Errorf("cron.AddFunc: %w", err)
 	}
@@ -37,16 +38,16 @@ func (c *Cron) AddJob(ctx context.Context, settings app.CronJobSettings, action 
 	return int64(entryID), nil
 }
 
-func (c *Cron) RemoveJob(_ context.Context, jobID int64) {
+func (c *Cron) RemoveReminder(_ context.Context, jobID int64) {
 	c.driver.Remove(cron.EntryID(jobID))
 }
 
 const defaultJobTimeout = 10 * time.Second
 
-func wrapHandler(log *slog.Logger, settings app.CronJobSettings, action func(ctx context.Context) error) func() {
+func wrapHandler(log *slog.Logger, reminder *domain.Reminder, action func(ctx context.Context) error) func() {
 	logger := log.With(
-		slog.String("job_name", settings.Name),
-		slog.Int64("job_owner_id", settings.OwnerID),
+		slog.String("job_name", reminder.Name()),
+		slog.Int64("job_owner_id", reminder.UserID()),
 	)
 
 	return func() {

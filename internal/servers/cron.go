@@ -4,7 +4,7 @@ import (
 	"context"
 	"log/slog"
 
-	"github.com/Shteyd/disciplinebot/internal/di"
+	"github.com/Shteyd/botmanager/internal/di"
 )
 
 type Cron struct {
@@ -28,6 +28,10 @@ func (c *Cron) Start(ctx context.Context) {
 	}
 
 	c.log.Debug("cron started")
+}
+
+func (c *Cron) Enabled() bool {
+	return c.container.Config().Cron.Enabled
 }
 
 func (c *Cron) Stop(_ context.Context) {

@@ -3,8 +3,9 @@ package app
 import (
 	"context"
 
-	"github.com/Shteyd/disciplinebot/internal/domain"
 	"github.com/google/uuid"
+
+	"github.com/Shteyd/botmanager/internal/domain"
 )
 
 type TelegramClient interface {
@@ -24,20 +25,13 @@ type ReminderJob struct {
 
 type CronAction func(ctx context.Context) error
 
-type CronJobSettings struct {
-	ReminderID uuid.UUID
-	Name       string
-	OwnerID    int64
-	Schedule   string
-}
-
-type CronClient interface {
-	AddJob(ctx context.Context, settings CronJobSettings, fn CronAction) (int64, error)
-	RemoveJob(ctx context.Context, jobID int64)
+type ReminderCronClient interface {
+	StartReminder(ctx context.Context, reminder *domain.Reminder, fn CronAction) (int64, error)
+	RemoveReminder(ctx context.Context, jobID int64)
 }
 
 type ReminderRepository interface {
-	TX(ctx context.Context) (context.Context, func(), error)
+	TX(ctx context.Context) (context.Context, func(error), error)
 	Commit(ctx context.Context) error
 	SaveReminder(ctx context.Context, reminder *domain.Reminder) error
 	DeleteReminder(ctx context.Context, reminderID uuid.UUID) error

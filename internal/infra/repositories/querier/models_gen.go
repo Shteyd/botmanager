@@ -14,7 +14,7 @@ type Reminder struct {
 	ReminderID   uuid.UUID `json:"reminder_id"`
 	UserID       int64     `json:"user_id"`
 	Name         string    `json:"name"`
-	Description  *string   `json:"description"`
+	Description  string    `json:"description"`
 	TimeInterval string    `json:"time_interval"`
 	Message      string    `json:"message"`
 	CreatedAt    time.Time `json:"created_at"`

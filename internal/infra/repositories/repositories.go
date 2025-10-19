@@ -4,33 +4,36 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/Shteyd/disciplinebot/internal/app"
-	"github.com/Shteyd/disciplinebot/internal/domain"
-	"github.com/Shteyd/disciplinebot/internal/infra/repositories/querier"
+	"github.com/Shteyd/botmanager/internal/app"
+	"github.com/Shteyd/botmanager/internal/domain"
+	"github.com/Shteyd/botmanager/internal/infra/repositories/querier"
 )
 
 var _ app.ReminderRepository = (*ReminderRepository)(nil)
 
 type ReminderRepository struct {
+	log     *slog.Logger
 	db      *pgxpool.Pool
-	queries querier.Querier
+	querier *querier.Queries
 }
 
-func NewReminderRepository(db *pgxpool.Pool) *ReminderRepository {
+func NewReminderRepository(log *slog.Logger, db *pgxpool.Pool) *ReminderRepository {
 	return &ReminderRepository{
+		log:     log,
 		db:      db,
-		queries: querier.New(db),
+		querier: querier.New(db),
 	}
 }
 
 type txContextKey struct{}
 
-func (r *ReminderRepository) TX(ctx context.Context) (context.Context, func(), error) {
+func (r *ReminderRepository) TX(ctx context.Context) (context.Context, func(error), error) {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
 		return nil, nil, fmt.Errorf("r.db.Begin: %w", err)
@@ -38,8 +41,15 @@ func (r *ReminderRepository) TX(ctx context.Context) (context.Context, func(), e
 
 	txCtx := context.WithValue(ctx, txContextKey{}, tx)
 
-	return txCtx, func() {
-		_ = tx.Rollback(ctx)
+	return txCtx, func(err error) {
+		if err == nil {
+			return
+		}
+
+		txErr := tx.Rollback(ctx)
+		if txErr != nil {
+			r.log.Error("failed to rollback tx", "err", txErr)
+		}
 	}, nil
 }
 
@@ -57,12 +67,20 @@ func (r *ReminderRepository) Commit(ctx context.Context) error {
 	return nil
 }
 
+func (r *ReminderRepository) queries(ctx context.Context) querier.Querier {
+	if tx, found := ctx.Value(txContextKey{}).(pgx.Tx); found {
+		return r.querier.WithTx(tx)
+	}
+
+	return r.querier
+}
+
 func (r *ReminderRepository) SaveReminder(ctx context.Context, reminder *domain.Reminder) error {
-	err := r.queries.SaveReminder(ctx, querier.SaveReminderParams{
+	err := r.queries(ctx).SaveReminder(ctx, querier.SaveReminderParams{
 		ReminderID:   reminder.ReminderID(),
 		UserID:       reminder.UserID(),
 		Name:         reminder.Name(),
-		Description:  ptr(reminder.Description()),
+		Description:  reminder.Description(),
 		TimeInterval: reminder.TimeInterval(),
 		Message:      reminder.Message(),
 		CreatedAt:    reminder.CreatedAt(),
@@ -76,7 +94,7 @@ func (r *ReminderRepository) SaveReminder(ctx context.Context, reminder *domain.
 }
 
 func (r *ReminderRepository) DeleteReminder(ctx context.Context, reminderID uuid.UUID) error {
-	err := r.queries.DeleteReminder(ctx, reminderID)
+	err := r.queries(ctx).DeleteReminder(ctx, reminderID)
 	if err != nil {
 		return fmt.Errorf("r.queries.DeleteReminder: %w", err)
 	}
@@ -85,7 +103,7 @@ func (r *ReminderRepository) DeleteReminder(ctx context.Context, reminderID uuid
 }
 
 func (r *ReminderRepository) RemindersByUserID(ctx context.Context, userID int64) ([]*domain.Reminder, error) {
-	reminders, err := r.queries.RemindersByUserId(ctx, userID)
+	reminders, err := r.queries(ctx).RemindersByUserId(ctx, userID)
 	if err != nil {
 		return nil, fmt.Errorf("r.queries.RemindersByUserId: %w", err)
 	}
@@ -94,7 +112,7 @@ func (r *ReminderRepository) RemindersByUserID(ctx context.Context, userID int64
 }
 
 func (r *ReminderRepository) Reminder(ctx context.Context, reminderID uuid.UUID) (*domain.Reminder, error) {
-	reminder, err := r.queries.ReminderById(ctx, reminderID)
+	reminder, err := r.queries(ctx).ReminderById(ctx, reminderID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, domain.ErrReminderNotFound
@@ -107,7 +125,7 @@ func (r *ReminderRepository) Reminder(ctx context.Context, reminderID uuid.UUID)
 }
 
 func (r *ReminderRepository) RemindersCount(ctx context.Context) (int64, error) {
-	count, err := r.queries.RemindersCount(ctx)
+	count, err := r.queries(ctx).RemindersCount(ctx)
 	if err != nil {
 		return 0, fmt.Errorf("r.queries.RemindersCount: %w", err)
 	}
@@ -116,7 +134,7 @@ func (r *ReminderRepository) RemindersCount(ctx context.Context) (int64, error) 
 }
 
 func (r *ReminderRepository) RemindersPagination(ctx context.Context, limit, offset int32) ([]*domain.Reminder, error) {
-	reminders, err := r.queries.RemindersPagination(ctx, querier.RemindersPaginationParams{
+	reminders, err := r.queries(ctx).RemindersPagination(ctx, querier.RemindersPaginationParams{
 		Limit:  limit,
 		Offset: offset,
 	})

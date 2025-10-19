@@ -1,9 +1,9 @@
 services:
-  disciplinebot:
+  botmanager:
     build:
       context: .
-      dockerfile: ./Dockerfile
-    container_name: disciplinebot
+      dockerfile: ./deploy/Dockerfile
+    container_name: botmanager
     restart: unless-stopped
     env_file:
       - .env

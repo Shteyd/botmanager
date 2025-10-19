@@ -9,13 +9,13 @@ import (
 	"github.com/robfig/cron/v3"
 	"gopkg.in/telebot.v4"
 
-	"github.com/Shteyd/disciplinebot/internal/app"
-	"github.com/Shteyd/disciplinebot/internal/config"
-	"github.com/Shteyd/disciplinebot/internal/infra/caches"
-	"github.com/Shteyd/disciplinebot/internal/infra/clients"
-	"github.com/Shteyd/disciplinebot/internal/infra/crons"
-	"github.com/Shteyd/disciplinebot/internal/infra/repositories"
-	"github.com/Shteyd/disciplinebot/internal/infra/templater"
+	"github.com/Shteyd/botmanager/internal/app"
+	"github.com/Shteyd/botmanager/internal/config"
+	"github.com/Shteyd/botmanager/internal/infra/caches"
+	"github.com/Shteyd/botmanager/internal/infra/clients"
+	"github.com/Shteyd/botmanager/internal/infra/crons"
+	"github.com/Shteyd/botmanager/internal/infra/repositories"
+	"github.com/Shteyd/botmanager/internal/infra/templater"
 )
 
 type Closer func() error
@@ -57,6 +57,10 @@ func NewContainer(cfg *config.Config) *Container {
 
 	cnt.location = location
 	return cnt
+}
+
+func (c *Container) Config() *config.Config {
+	return c.cfg
 }
 
 func (c *Container) AddCloser(fn Closer) {

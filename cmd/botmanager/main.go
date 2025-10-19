@@ -7,11 +7,12 @@ import (
 	"os/signal"
 	"time"
 
-	"github.com/Shteyd/disciplinebot/internal/config"
-	"github.com/Shteyd/disciplinebot/internal/di"
-	"github.com/Shteyd/disciplinebot/internal/lib/database"
-	"github.com/Shteyd/disciplinebot/internal/lib/moduler"
-	"github.com/Shteyd/disciplinebot/internal/servers"
+	"github.com/Shteyd/botmanager/internal/config"
+	"github.com/Shteyd/botmanager/internal/di"
+
+	"github.com/Shteyd/botmanager/internal/lib/database"
+	"github.com/Shteyd/botmanager/internal/lib/moduler"
+	"github.com/Shteyd/botmanager/internal/servers"
 )
 
 const (
@@ -42,10 +43,11 @@ func main() {
 		container.Fatal("failed to migrate database", "error", err)
 	}
 
-	bot := servers.NewTelegramBot(cfg, container)
-	cron := servers.NewCron(container)
-
-	modules := moduler.New(bot, cron)
+	modules := moduler.New(
+		servers.NewTelegramBot(cfg, container),
+		servers.NewCron(container),
+	)
+	modules.Start(context.Background())
 
 	<-ctx.Done()
 
