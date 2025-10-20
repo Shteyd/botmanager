@@ -16,13 +16,6 @@ type MessageTemplater interface {
 	ReminderMessage(ctx context.Context, message string) (string, error)
 }
 
-type ReminderJob struct {
-	Name      string
-	OwnerID   int64
-	OwnerName string
-	Timer     string
-}
-
 type CronAction func(ctx context.Context) error
 
 type ReminderCronClient interface {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/robfig/cron/v3"
 	"gopkg.in/telebot.v4"
 
 	"github.com/Shteyd/botmanager/internal/app"
@@ -38,9 +39,9 @@ func (h *CommandsHandler) Text(c telebot.Context) error {
 
 		userStep.Message = messageText
 	case step.StepWaitTimer:
-		// if _, err := cron.ParseStandard(messageText); err != nil {
-		// 	return c.Send("Некорректное время")
-		// }
+		if _, err := cron.ParseStandard(messageText); err != nil {
+			return c.Send("Некорректное время")
+		}
 
 		userStep.Timer = messageText
 	case step.StepWaitDescription:

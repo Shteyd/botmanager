@@ -8,6 +8,7 @@ import (
 type Module interface {
 	Start(ctx context.Context)
 	Stop(ctx context.Context)
+	Enabled() bool
 }
 
 type Moduler struct {
@@ -22,7 +23,9 @@ func New(modules ...Module) *Moduler {
 
 func (m *Moduler) Start(ctx context.Context) {
 	for _, module := range m.modules {
-		module.Start(ctx)
+		if module.Enabled() {
+			module.Start(ctx)
+		}
 	}
 }
 

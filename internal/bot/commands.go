@@ -22,6 +22,7 @@ type ReminderService interface {
 
 type TemplateRender interface {
 	ShowReminder(ctx context.Context, reminder *domain.Reminder) (string, error)
+	ReminderHelp() (string, error)
 }
 
 type CommandsHandler struct {
@@ -72,7 +73,12 @@ func (h *CommandsHandler) CreateReminder(c telebot.Context) error {
 }
 
 func (h *CommandsHandler) Help(c telebot.Context) error {
-	return c.Send("Привет, я напоминалка")
+	message, err := h.templateRender.ReminderHelp()
+	if err != nil {
+		return fmt.Errorf("h.templateRender.ReminderHelp: %w", err)
+	}
+
+	return c.Send(message, telebot.ModeMarkdown)
 }
 
 func (h *CommandsHandler) ShowReminders(c telebot.Context) error {

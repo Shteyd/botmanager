@@ -83,3 +83,13 @@ func (t *Templater) ReminderNotFound() (string, error) {
 
 	return buf.String(), nil
 }
+
+func (t *Templater) ReminderHelp() (string, error) {
+	var buf bytes.Buffer
+	err := t.driver.ExecuteTemplate(&buf, "reminder_help.gotmpl", nil)
+	if err != nil {
+		return "", fmt.Errorf("failed to execute template: %w", err)
+	}
+
+	return buf.String(), nil
+}
