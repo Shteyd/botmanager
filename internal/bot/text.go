@@ -3,6 +3,7 @@ package bot
 import (
 	"context"
 	"fmt"
+	"unicode/utf8"
 
 	"github.com/robfig/cron/v3"
 	"gopkg.in/telebot.v4"
@@ -27,13 +28,13 @@ func (h *CommandsHandler) Text(c telebot.Context) error {
 
 	switch userStep.Step {
 	case step.StepWaitName:
-		if len(messageText) > 64 {
+		if utf8.RuneCountInString(messageText) > 64 {
 			return c.Send("Слишком длинное имя")
 		}
 
 		userStep.Name = messageText
 	case step.StepWaitMessage:
-		if len(messageText) > 255 {
+		if utf8.RuneCountInString(messageText) > 255 {
 			return c.Send("Слишком длинное сообщение")
 		}
 
@@ -45,7 +46,7 @@ func (h *CommandsHandler) Text(c telebot.Context) error {
 
 		userStep.Timer = messageText
 	case step.StepWaitDescription:
-		if len(messageText) > 255 {
+		if utf8.RuneCountInString(messageText) > 255 {
 			return c.Send("Слишком длинное описание")
 		}
 
@@ -77,7 +78,7 @@ func (h *CommandsHandler) compliteCreateReminder(ctx context.Context, c telebot.
 			return fmt.Errorf("h.reminderService.CreateReminder: %w", err)
 		}
 
-		h.stepCache.CompliteStep(currentStep.UserID)
+		h.stepCache.DeleteStep(currentStep.UserID)
 
 		return c.Send("Напоминание создано", h.menuSelector)
 	}).Wait(ctx)

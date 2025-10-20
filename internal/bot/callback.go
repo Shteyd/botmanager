@@ -56,7 +56,7 @@ func (h *CommandsHandler) Callback(c telebot.Context) error {
 	}
 
 	if data.unique.Is(uniqueKeyReminderCancel) {
-		h.stepCache.CompliteStep(c.Chat().ID)
+		h.stepCache.DeleteStep(c.Chat().ID)
 
 		return c.Delete()
 	}

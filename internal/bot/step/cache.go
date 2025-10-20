@@ -58,20 +58,6 @@ func (c *StepCache) PutStep(step UserStep) {
 	c.cache.Put(step.UserID, step)
 }
 
-// func (c *StepCache) NextStep(userID int64) (step UserStep, found bool) {
-// 	step, found = c.cache.Get(userID)
-// 	if !found {
-// 		return step, found
-// 	}
-
-// 	nextStep := step.NextStep()
-// 	step.Step = nextStep
-
-// 	c.cache.Put(userID, step)
-
-// 	return step, true
-// }
-
 func (c *StepCache) PreviousStep(userID int64) (step UserStep, found bool) {
 	step, found = c.cache.Get(userID)
 	if !found {
@@ -90,15 +76,6 @@ func (c *StepCache) GetStep(userID int64) (UserStep, bool) {
 	return c.cache.Get(userID)
 }
 
-func (c *StepCache) CompliteStep(userID int64) {
-	step, found := c.cache.Get(userID)
-	if !found {
-		return
-	}
-
-	if step.Step != StepWaitComplete {
-		return
-	}
-
+func (c *StepCache) DeleteStep(userID int64) {
 	c.cache.Remove(userID)
 }
