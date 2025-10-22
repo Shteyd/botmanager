@@ -12,6 +12,7 @@ import (
 
 type ReminderService struct {
 	log            *slog.Logger
+	txMan          TXManager
 	telegramClient TelegramClient
 	templates      MessageTemplater
 	cronClient     ReminderCronClient
@@ -21,6 +22,7 @@ type ReminderService struct {
 
 func NewReminderService(
 	log *slog.Logger,
+	txMan TXManager,
 	telegramClient TelegramClient,
 	templates MessageTemplater,
 	cronClient ReminderCronClient,
@@ -29,6 +31,7 @@ func NewReminderService(
 ) *ReminderService {
 	return &ReminderService{
 		log:            log,
+		txMan:          txMan,
 		telegramClient: telegramClient,
 		templates:      templates,
 		cronClient:     cronClient,
@@ -53,11 +56,11 @@ func (s *ReminderService) CreateReminder(ctx context.Context, fields CreateRemin
 		fields.Timer,
 		fields.Message)
 
-	ctx, rollback, err := s.reminderRepo.TX(ctx)
+	ctx, rollback, err := s.txMan.TX(ctx)
 	if err != nil {
 		return fmt.Errorf("s.reminderRepo.TX: %w", err)
 	}
-	defer rollback(err)
+	defer rollback()
 
 	err = s.reminderRepo.SaveReminder(ctx, reminder)
 	if err != nil {
@@ -69,7 +72,7 @@ func (s *ReminderService) CreateReminder(ctx context.Context, fields CreateRemin
 		return fmt.Errorf("s.activateReminderJob: %w", err)
 	}
 
-	err = s.reminderRepo.Commit(ctx)
+	err = s.txMan.Commit(ctx)
 	if err != nil {
 		return fmt.Errorf("s.reminderRepo.Commit: %w", err)
 	}

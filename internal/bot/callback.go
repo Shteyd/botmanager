@@ -52,7 +52,7 @@ func (h *CommandsHandler) Callback(c telebot.Context) error {
 			return nil
 		}
 
-		return c.Send(step.Action(), stepButtonSelector(step.Step))
+		return c.Send(prevStep.Action(), stepButtonSelector(prevStep.Step))
 	}
 
 	if data.unique.Is(uniqueKeyReminderCancel) {
@@ -71,11 +71,11 @@ func (h *CommandsHandler) Callback(c telebot.Context) error {
 			return nil
 		}
 
-		if err := c.Delete(); err != nil {
-			return fmt.Errorf("c.Delete: %w", err)
+		if err := h.compliteCreateReminder(ctx, c, currentStep); err != nil {
+			return fmt.Errorf("c.compliteCreateReminder: %w", err)
 		}
 
-		return h.compliteCreateReminder(ctx, c, currentStep)
+		return c.Delete()
 	}
 
 	return async.NewErrorWaiter(func() error {

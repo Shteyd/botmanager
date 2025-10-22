@@ -1,8 +1,9 @@
 version: '3'
 
-dotenv: ['./taskfile.env']
+dotenv: ['./.env']
 
 includes:
+  deploy: ./tasks/deploy.yml
   tools: ./tasks/tools.yml
 
 env:
@@ -43,3 +44,7 @@ tasks:
     cmds:
       - task: deps
       - "{{.GOBIN}}/sqlc -f sqlc.yml generate"
+  
+  deploy:
+    cmds:
+      - task: deploy:default

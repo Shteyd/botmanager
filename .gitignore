@@ -4,10 +4,11 @@
 
 .DS_Store
 
-/.local/
-/bin/
-/tmp/
-/vendor/
+.local/
+bin/
+tmp/
+vendor/
 
 *.env
 *.out
+*.tar.gz

@@ -11,6 +11,7 @@ func (c *Container) ReminderService() *app.ReminderService {
 
 	c.reminderService = app.NewReminderService(
 		c.Logger(),
+		c.ReminderRepository(),
 		c.TGClient(),
 		c.Templater(),
 		c.CronClient(),

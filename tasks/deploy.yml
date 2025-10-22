@@ -1,0 +1,24 @@
+version: '3'
+
+env:
+  CGO_ENABLED: 0
+  GOOS: linux
+  GOARCH: amd64
+
+tasks:
+  default:
+    cmds:
+      - task: build
+      - task: delivery
+
+  build:
+    desc: "Build botmanager"
+    cmds:
+      - docker build --platform linux/amd64 -t botmanager:latest -f ./deploy/Dockerfile .
+      - docker save botmanager:latest | gzip > botmanager.tar.gz
+  
+  delivery:
+    desc: "Build and release botmanager"
+    cmds:
+      - scp botmanager.tar.gz {{.SERVER_PATH}}/botmanager.tar.gz
+

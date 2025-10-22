@@ -33,16 +33,26 @@ func NewReminderRepository(log *slog.Logger, db *pgxpool.Pool) *ReminderReposito
 
 type txContextKey struct{}
 
-func (r *ReminderRepository) TX(ctx context.Context) (context.Context, func(error), error) {
+type txContent struct {
+	tx      pgx.Tx
+	isClose bool
+}
+
+func (r *ReminderRepository) TX(ctx context.Context) (context.Context, func(), error) {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
 		return nil, nil, fmt.Errorf("r.db.Begin: %w", err)
 	}
 
-	txCtx := context.WithValue(ctx, txContextKey{}, tx)
+	content := &txContent{
+		tx:      tx,
+		isClose: false,
+	}
 
-	return txCtx, func(err error) {
-		if err == nil {
+	txCtx := context.WithValue(ctx, txContextKey{}, content)
+
+	return txCtx, func() {
+		if content.isClose {
 			return
 		}
 
@@ -54,22 +64,28 @@ func (r *ReminderRepository) TX(ctx context.Context) (context.Context, func(erro
 }
 
 func (r *ReminderRepository) Commit(ctx context.Context) error {
-	tx, ok := ctx.Value(txContextKey{}).(pgx.Tx)
+	tx, ok := ctx.Value(txContextKey{}).(*txContent)
 	if !ok {
 		return nil
 	}
 
-	err := tx.Commit(ctx)
+	if tx.isClose {
+		return nil
+	}
+
+	err := tx.tx.Commit(ctx)
 	if err != nil {
 		return fmt.Errorf("tx.Commit: %w", err)
 	}
 
+	tx.isClose = true
 	return nil
 }
 
 func (r *ReminderRepository) queries(ctx context.Context) querier.Querier {
-	if tx, found := ctx.Value(txContextKey{}).(pgx.Tx); found {
-		return r.querier.WithTx(tx)
+	tx, ok := ctx.Value(txContextKey{}).(*txContent)
+	if ok && !tx.isClose {
+		return r.querier.WithTx(tx.tx)
 	}
 
 	return r.querier

@@ -23,9 +23,12 @@ type ReminderCronClient interface {
 	RemoveReminder(ctx context.Context, jobID int64)
 }
 
-type ReminderRepository interface {
-	TX(ctx context.Context) (context.Context, func(error), error)
+type TXManager interface {
+	TX(ctx context.Context) (context.Context, func(), error)
 	Commit(ctx context.Context) error
+}
+
+type ReminderRepository interface {
 	SaveReminder(ctx context.Context, reminder *domain.Reminder) error
 	DeleteReminder(ctx context.Context, reminderID uuid.UUID) error
 	Reminder(ctx context.Context, reminderID uuid.UUID) (*domain.Reminder, error)
